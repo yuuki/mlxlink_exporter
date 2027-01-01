@@ -282,6 +282,47 @@ func TestParse_RejectsNonPositiveCommandTimeout(t *testing.T) {
 	}
 }
 
+func TestParse_RejectsInvalidEndpointPaths(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+	}{
+		// A duplicate path used to reach the mux and panic at startup.
+		{"metrics duplicates health", []string{"--metrics-path", "/healthz"}},
+		{"ready duplicates metrics", []string{"--ready-path", "/metrics"}},
+		{"health duplicates ready", []string{"--health-path", "/same", "--ready-path", "/same"}},
+		// An empty path panics in the mux; a relative one is registered as a
+		// host pattern and the endpoint is silently unreachable.
+		{"empty", []string{"--metrics-path", ""}},
+		{"relative", []string{"--metrics-path", "metrics"}},
+		{"host pattern", []string{"--health-path", "example.com/healthz"}},
+		// Pattern syntax and URL delimiters are not plain paths.
+		{"wildcard", []string{"--metrics-path", "/metrics/{id}"}},
+		{"query", []string{"--metrics-path", "/metrics?format=text"}},
+		{"fragment", []string{"--ready-path", "/readyz#top"}},
+		{"space", []string{"--health-path", "/health z"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			clearExporterEnv(t)
+
+			if _, err := Parse(tt.args); err == nil {
+				t.Fatalf("expected error for endpoint paths %v", tt.args)
+			}
+		})
+	}
+}
+
+func TestParse_RejectsInvalidEndpointPathFromEnv(t *testing.T) {
+	clearExporterEnv(t)
+	t.Setenv("MLXLINK_EXPORTER_METRICS_PATH", "/readyz")
+
+	if _, err := Parse(nil); err == nil {
+		t.Fatalf("expected error for metrics path duplicating the ready path from env")
+	}
+}
+
 func TestParse_ExcludeDevicesFromFlag(t *testing.T) {
 	clearExporterEnv(t)
 

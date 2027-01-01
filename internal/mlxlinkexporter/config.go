@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"log/slog"
 )
@@ -126,6 +127,9 @@ func Parse(args []string) (Config, error) {
 	if *commandTimeout <= 0 {
 		return cfg, fmt.Errorf("invalid command-timeout %v: must be positive", *commandTimeout)
 	}
+	if err := validateEndpointPaths(*metricsPath, *healthPath, *readyPath); err != nil {
+		return cfg, err
+	}
 
 	cfg = Config{
 		ListenAddress:  *listen,
@@ -143,6 +147,37 @@ func Parse(args []string) (Config, error) {
 		ShowVersion:    *showVersion,
 	}
 	return cfg, nil
+}
+
+// validateEndpointPaths rejects endpoint paths the HTTP mux cannot serve as
+// the plain paths they are documented to be. The paths are registered as
+// ServeMux patterns, so a duplicate or empty path panics at startup, a path
+// without a leading slash is taken for a host pattern and never matches the
+// expected URL, and braces turn a segment into a wildcard. Catching these
+// here turns a panic (or a silently unreachable endpoint) into a config error
+// naming the offending flag.
+func validateEndpointPaths(metricsPath, healthPath, readyPath string) error {
+	paths := []struct {
+		flag string
+		path string
+	}{
+		{"metrics-path", metricsPath},
+		{"health-path", healthPath},
+		{"ready-path", readyPath},
+	}
+	seen := make(map[string]string, len(paths))
+	for _, p := range paths {
+		if !strings.HasPrefix(p.path, "/") ||
+			strings.ContainsAny(p.path, "?#{}") ||
+			strings.IndexFunc(p.path, unicode.IsSpace) >= 0 {
+			return fmt.Errorf("invalid %s %q: must be an absolute URL path such as %q", p.flag, p.path, defaultMetricsPath)
+		}
+		if other, ok := seen[p.path]; ok {
+			return fmt.Errorf("invalid %s %q: same path as %s, the endpoints must differ", p.flag, p.path, other)
+		}
+		seen[p.path] = p.flag
+	}
+	return nil
 }
 
 func envBoolOrDefault(key string, fallback bool) (bool, error) {
