@@ -28,6 +28,7 @@ Goals: expose physical-layer health without ever letting a scrape wait on firmwa
 - **Platform**: Linux only. The binary builds on other platforms for development, but discovery reads `/sys/class/infiniband` and the collection target is a Linux host with MFT installed.
 - **Dependencies**: `mlxlink` from NVIDIA MFT, verified against MFT 4.34.1 on one ConnectX-7 system. Devices are addressed by IB device name (`-d mlx5_0`), so `/dev/mst` nodes are not required.
 - **Service interface**: `/metrics`, `/healthz` (liveness, always `200`), `/readyz` (`503` until one device has been collected). Default listen address `:9880`.
+  The configuration parser rejects `%` because Go's `ServeMux` unescapes each segment before comparing patterns. It also rejects repeated slashes and `.` or `..` segments because the mux redirects those requests before dispatch. A trailing slash retains its subtree semantics.
 - **Configurability**: thirteen flags. The twelve that configure the service are mirrored by `MLXLINK_EXPORTER_*` environment variables; `--version` is CLI only. Both Eye flags default to false.
 - **Non-goals**: shipping MFT inside the container image (see §7), active device configuration, and per-port collection on multi-port adapters (see §7).
 

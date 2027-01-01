@@ -74,6 +74,7 @@ If a command does not succeed here, leave the corresponding flag disabled: an un
 ## Operational behavior
 
 - `/healthz` is liveness; `/readyz` returns 503 until a device has been collected and remains 503 on hosts with no RDMA devices.
+- When overriding endpoint paths in flags or environment variables, use distinct absolute paths such as `/exporter/metrics`. The exporter rejects `%`, repeated slashes and `.` or `..` segments at startup. Use a trailing slash only when you want to serve a subtree.
 - Scrapes read an immutable cache. Only `--poll-interval` controls `mlxlink` execution frequency.
 - Network Eye and PCIe Eye default to disabled. PCIe Eye runs after network collection and failures are isolated from network snapshots, readiness, and `mlxlink_collector_up`.
 - A rejected query is retried every sweep. The fallback is decided per device per sweep and nothing is remembered between sweeps, so on a host where `--show_eye` always exits non-zero every sweep runs `mlxlink` twice per device instead of once, or three times if the `--rx_fec_histogram --show_histogram --show_serdes_tx` extras are rejected as well. Treat a steadily rising `mlxlink_collection_errors_total{reason="exit_error"}` while the network Eye flag (`--show-eye`) is enabled — with `mlxlink_collector_up` still 1 — as "this query is not supported here": disable the flag. The exporter already publishes what the fallback returns, so the extra invocations buy nothing and lengthen the sweep.

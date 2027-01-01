@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -171,6 +172,18 @@ func validateEndpointPaths(metricsPath, healthPath, readyPath string) error {
 			strings.ContainsAny(p.path, "?#{}") ||
 			strings.IndexFunc(p.path, unicode.IsSpace) >= 0 {
 			return fmt.Errorf("invalid %s %q: must be an absolute URL path such as %q", p.flag, p.path, defaultMetricsPath)
+		}
+		// ServeMux unescapes each segment, so /%68ealthz would collide with /healthz.
+		if strings.Contains(p.path, "%") {
+			return fmt.Errorf("invalid %s %q: percent signs and URL escapes are not supported", p.flag, p.path)
+		}
+		// ServeMux redirects unclean paths but preserves a subtree's trailing slash.
+		clean := path.Clean(p.path)
+		if clean != "/" && strings.HasSuffix(p.path, "/") {
+			clean += "/"
+		}
+		if p.path != clean {
+			return fmt.Errorf("invalid %s %q: use %q to avoid an HTTP redirect", p.flag, p.path, clean)
 		}
 		if other, ok := seen[p.path]; ok {
 			return fmt.Errorf("invalid %s %q: same path as %s, the endpoints must differ", p.flag, p.path, other)

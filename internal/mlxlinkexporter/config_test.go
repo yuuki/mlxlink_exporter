@@ -301,6 +301,16 @@ func TestParse_RejectsInvalidEndpointPaths(t *testing.T) {
 		{"query", []string{"--metrics-path", "/metrics?format=text"}},
 		{"fragment", []string{"--ready-path", "/readyz#top"}},
 		{"space", []string{"--health-path", "/health z"}},
+		// ServeMux decodes each segment and redirects requests for unclean paths.
+		{"encoded duplicate", []string{"--metrics-path", "/%68ealthz"}},
+		{"encoded slash", []string{"--health-path", "/a%2Fb"}},
+		{"bare percent", []string{"--ready-path", "/ready%"}},
+		{"double root", []string{"--metrics-path", "//"}},
+		{"repeated slash", []string{"--metrics-path", "/a//metrics"}},
+		{"extra trailing slash", []string{"--health-path", "/healthz//"}},
+		{"dot segment", []string{"--health-path", "/./healthz"}},
+		{"parent segment", []string{"--metrics-path", "/a/../metrics"}},
+		{"trailing dot segment", []string{"--ready-path", "/readyz/."}},
 	}
 
 	for _, tt := range tests {
@@ -311,6 +321,19 @@ func TestParse_RejectsInvalidEndpointPaths(t *testing.T) {
 				t.Fatalf("expected error for endpoint paths %v", tt.args)
 			}
 		})
+	}
+}
+
+func TestParse_PreservesValidEndpointPaths(t *testing.T) {
+	clearExporterEnv(t)
+	t.Setenv("MLXLINK_EXPORTER_METRICS_PATH", "/v1.0/metrics/")
+
+	cfg, err := Parse([]string{"--health-path", "/", "--ready-path", "/v1.0/metrics"})
+	if err != nil {
+		t.Fatalf("Parse returned error: %v", err)
+	}
+	if cfg.MetricsPath != "/v1.0/metrics/" || cfg.HealthPath != "/" || cfg.ReadyPath != "/v1.0/metrics" {
+		t.Errorf("unexpected endpoint paths: %q, %q, %q", cfg.MetricsPath, cfg.HealthPath, cfg.ReadyPath)
 	}
 }
 

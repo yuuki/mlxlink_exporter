@@ -77,6 +77,8 @@ Every flag except `--version` has an equivalent environment variable, twelve in 
 | `--show-pcie-eye` | `MLXLINK_EXPORTER_SHOW_PCIE_EYE` | `false` | Collect root-PCIe Eye telemetry with a separate low-priority query |
 | `--version` | – | `false` | Print build information and exit |
 
+Use distinct absolute paths for the three HTTP endpoints. Paths cannot contain whitespace, `%` (including percent escapes), `?`, `#`, `{`, `}`, repeated slashes, or `.` and `..` segments. A trailing slash such as in `/metrics/` serves the whole subtree.
+
 ### Metrics
 Network-port families carry the labels `device`, `port` and `pci_addr`; per-lane families add `lane`. Root-PCIe Eye families carry `device` and `pci_addr`, but deliberately have no `port` label because they describe the PCIe link rather than a network port. Non-Eye lane numbers use the zero-based position in the reported list. Eye lane numbers come from the explicit `Lane` list.
 
