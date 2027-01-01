@@ -1,9 +1,9 @@
 {
   "repository": "yuuki/mlxlink_exporter/complexity",
   "ref": "refs/heads/main",
-  "commit": "69cac790db88453a8f68eb999a3d5e2c00471fd3",
+  "commit": "e40c48e9eb59db64eb671b9f61a8013ccf10240e",
   "base_ref": "refs/heads/main",
-  "timestamp": "2027-01-01T02:01:23.067712434Z",
+  "timestamp": "2027-01-01T02:28:25.392277476Z",
   "custom_metrics": [
     {
       "key": "code_complexity",
@@ -17,7 +17,7 @@
         {
           "key": "cognitive_sum",
           "name": "Cognitive: total",
-          "value": 336
+          "value": 343
         },
         {
           "key": "cognitive_max",
@@ -32,12 +32,12 @@
         {
           "key": "cognitive_p90",
           "name": "Cognitive: p90",
-          "value": 6
+          "value": 7
         },
         {
           "key": "cyclomatic_sum",
           "name": "Cyclomatic: total",
-          "value": 427
+          "value": 431
         },
         {
           "key": "cyclomatic_max",
